@@ -1,0 +1,34 @@
+name: Update User Agents
+on:
+  schedule:
+    - cron: '0 0 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+
+      - name: Generate Files
+        run: |
+          npm install user-agents
+          node -e "const UserAgents = require('user-agents'); const fs = require('fs'); const uas = new UserAgents({ deviceCategory: 'desktop', platform: 'Win32' },{ deviceCategory: 'desktop', platform: 'MacIntel' }); const list = Array.from({ length: 5 }, () => uas.random().toString()); fs.writeFileSync('ua.json', JSON.stringify(list)); fs.writeFileSync('index.html', '<h1>API is active</h1>');"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4
